@@ -4,12 +4,22 @@
   "title": "PeekBit 硬件板卡清单",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schemaVersion", "boardId", "displayName", "mcu", "panel", "bootLayout", "supportedApps"],
+  "required": ["schemaVersion", "boardId", "displayName", "mcu", "usb", "panel", "bootLayout", "supportedApps"],
   "properties": {
     "schemaVersion": { "type": "integer", "const": 1 },
     "boardId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
     "displayName": { "type": "string", "minLength": 1 },
     "mcu": { "type": "string", "minLength": 1 },
+    "usb": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["vidHex", "pidAppHex", "pidBootHex"],
+      "properties": {
+        "vidHex": { "type": "string", "pattern": "^0x[0-9A-Fa-f]{4}$" },
+        "pidAppHex": { "type": "string", "pattern": "^0x[0-9A-Fa-f]{4}$" },
+        "pidBootHex": { "type": "string", "pattern": "^0x[0-9A-Fa-f]{4}$" }
+      }
+    },
     "panel": {
       "type": "object",
       "additionalProperties": false,
@@ -32,12 +42,14 @@
         "version": { "type": "integer", "minimum": 1 },
         "appBaseHex": { "type": "string", "pattern": "^0x[0-9A-Fa-f]+$" },
         "maxAppBytes": { "type": "integer", "minimum": 1024 },
+        "declaredImageLimitAllowZero": { "type": "boolean" },
         "persistenceStartHex": { "type": "string", "pattern": "^0x[0-9A-Fa-f]+$" },
         "persistenceEndHex": { "type": "string", "pattern": "^0x[0-9A-Fa-f]+$" }
       }
     },
     "peripherals": {
       "type": "object",
+      "additionalProperties": false,
       "properties": {
         "pwmBacklight": { "type": "boolean" },
         "passiveBuzzer": { "type": "boolean" },

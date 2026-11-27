@@ -4,7 +4,8 @@ PeekBit 跨仓库契约的唯一真源，集中维护硬件板卡清单、二进
 
 ## 目录结构
 
-- `contracts/` — 硬件板卡、UFW1/UFS2 协议、资源格式、本地桥接与 Agent 上报规范
+- `boards/` — 机器可读硬件板卡清单（`bar-279.json`、`mini-169.json`）
+- `contracts/` — 硬件板卡、UFW1/UFS2 协议、资源格式、本地桥接与外部数据源接入规范
 - `schemas/` — 供运行时与 CI 自动校验的 JSON Schema（Draft 2020-12）
 - `vectors/` — 跨语言黄金测试向量（`PROTOCOL_VECTORS.json`）
 - `docs/` — 架构决策记录（`DECISIONS.md`）、跨仓开发规范（`DEV_STANDARDS.md`）与历史归档（`archive/`）

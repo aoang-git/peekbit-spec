@@ -82,6 +82,22 @@
       "seq": 8,
       "notes": "tag_id=9, type=0x10, ttl=0（立即清除）",
       "cobsHex": "07 55 46 57 31 33 08 02 04 03 09 10 01 05 9F A6 EC 32 00"
+    },
+    {
+      "name": "status_set_v2_fallback_src_unknown_seq9",
+      "direction": "request",
+      "cmd": "0x60",
+      "seq": 9,
+      "notes": "STATUS_SET v2 兜底模式 (22B 核心头 + 4B AUTO 动作, 0 TLV -> 屏显 SRC UNKNOWN), WORKING",
+      "cobsHex": "07 55 46 57 31 60 09 02 1A 02 01 01 01 02 01 01 01 02 01 01 01 01 01 01 01 05 60 EA 01 64 02 01 01 01 01 05 29 6F 43 29 00"
+    },
+    {
+      "name": "status_set_v2_tlv_deepseek_dsh_seq10",
+      "direction": "request",
+      "cmd": "0x60",
+      "seq": 10,
+      "notes": "STATUS_SET v2 TLV (0x01 'DeepSeek DSH', 0x02 dot=0x05DF, 0x03 chip=0x2124/0xFFFF, 0x04 bar=0x45BF, 0x05 text=0xFFFF/0x867F), WORKING, AUTO",
+      "cobsHex": "07 55 46 57 31 60 0A 02 3E 02 01 01 01 02 02 01 01 02 01 01 01 01 01 01 01 05 60 EA 01 64 02 01 01 01 01 1D 01 0C 44 65 65 70 53 65 65 6B 20 44 53 48 02 02 DF 05 03 04 24 21 FF FF 04 04 BF 45 01 0B 05 04 FF FF 7F 86 E5 1A 96 DD 00"
     }
   ]
 }

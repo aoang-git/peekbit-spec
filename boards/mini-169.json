@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "boardId": "mini-169",
+  "displayName": "PeekBit Mini (1.69\")",
+  "mcu": "PY32F403xD",
+  "usb": {
+    "vidHex": "0x36B7",
+    "pidAppHex": "0xFF10",
+    "pidBootHex": "0xFF11"
+  },
+  "panel": {
+    "controller": "ST7789V2",
+    "width": 280,
+    "height": 240,
+    "shape": "rounded-rect",
+    "colorFormat": "RGB565",
+    "windowOffsetX": 0,
+    "windowOffsetY": 0
+  },
+  "bootLayout": {
+    "version": 2,
+    "appBaseHex": "0x08008000",
+    "maxAppBytes": 122880,
+    "declaredImageLimitAllowZero": false,
+    "persistenceStartHex": "0x08026000",
+    "persistenceEndHex": "0x0805F7FF"
+  },
+  "peripherals": {
+    "pwmBacklight": false,
+    "passiveBuzzer": true,
+    "rgbLeds": 6,
+    "tearingEffectPin": false
+  },
+  "supportedApps": [
+    "clock-agent-proc",
+    "hw-monitor"
+  ]
+}

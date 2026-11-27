@@ -7,22 +7,49 @@
 
 ## ADR-002：本地桥接（`127.0.0.1:17307`）+ Web Serial 双通道传输（2026-11-27）
 - **背景**：Windows 下同一 COM 口只能由单进程独占；`peekbit-daemon` 常驻连接后，浏览器 Web Serial 无法同时打开该串口。
-- **决策**：`peekbit-studio` 启动时优先探测 `http://127.0.0.1:17307/api/v1/health`，在线则经由后台 WebSocket/HTTP 代理通信与刷机；未检测到后台时自动降级为 Web Serial 直连。
-- **影响**：Windows 常驻用户无缝共享设备且不断开 Agent 监控；macOS/Linux 或纯时钟用户零安装直接可用。
+- **决策**：`peekbit-studio` 启动时优先探测 `http://127.0.0.1:17307/api/v1/health`，在线则经由后台 WebSocket/HTTP 代理通信与刷机；未检测到后台时自动降级为 Web Serial 直连，两者可完全独立运行。
+- **影响**：Windows 常驻用户无缝共享设备且不断开数据推送；macOS/Linux 或纯网页用户零安装直接可用。
 
 ## ADR-003：通过 `ICloudProvider` 抽象延后服务器选型（2026-11-27）
-- **背景**：社区后端服务器配置与部署方案将在开发中期决定。
-- **决策**：`peekbit-studio` 所有固件清单下载与社区读写均收口至 `ICloudProvider` 接口，初期使用静态清单 / 本地 Mock / GitHub Releases 跑通全流程。
+- **背景**：社区后端服务器配置与部署方案将在开发中期决定，初期预设服务器规格为 2C2G（或按需升至 4G），部署区域待定。
+- **决策**：`peekbit-studio` 所有固件清单下载与社区读写均收口至 `ICloudProvider` 接口，初期使用静态清单 / 本地 Mock / 对象存储跑通全流程；前端采用纯静态构建以适配低配服务器直出。
 - **影响**：前端与硬件开发零阻塞，中期确定服务器后仅替换 Provider 实现。
 
 ## ADR-004：以 `(boardId, appId, caps)` 统一标识多硬件与多固件（2026-11-27）
 - **背景**：后续将接入 1.69 寸圆角矩形屏（`mini-169`）与硬件监控固件（`hw-monitor`）等新形态。
 - **决策**：禁止在业务模块中硬编码 `428×142`、`NV3007` 或 `225280` 等单一板卡参数，全部由 `BoardRegistry`、`appId` 与能力位驱动渲染和刷机检查。
 
-## ADR-005：`.pbtheme` 向下兼容既有 `.nvtheme`（2026-11-27）
-- **背景**：现有 2.79 寸用户已有导出和分享 `.nvtheme` 主题文件。
-- **决策**：`.pbtheme` 在保留 `.nvtheme` 全部 JSON 字段的基础上扩展可选的 `boardId`、`appId` 等元信息，导入时同时兼容 `.nvtheme`。
+## ADR-005：零历史包袱：纯净 `.pbtheme` v1 与 `.ufs2` 正式版基线（2026-11-27）
+- **背景**：本项目面向全新正式用户发布，无既有存量老用户或旧格式包迁移包袱。
+- **决策**：移除旧 `.nvtheme`、228 B 设置记录（schema 9/10/11）历史迁移逻辑、明文 `.ufw` 支持以及旧单体 Named Pipe 协议，统一采用纯语义 JSON `.pbtheme` v1（禁止嵌入 `0x3F`/`0x5B` 256 B 原始 Flash 镜像）、Domain 0 schema 13（已退役 `0x3D/0x3E` 状态色持久化）+ Domain 1 schema 1 设置与签名 `.ufs2` 固件包；必要时可配合固件同步微调协议细节。
+- **影响**：大幅精简协议栈、配置校验与测试面，消除历史分支复杂度并保证主题跨板卡可移植。
 
-## ADR-006：`peekbit-daemon` 开发语言选型（待拍板）
-- **状态**：待定（`.NET 10` 极简后台+托盘 vs `Rust`）。
-- **核心权衡**：`.NET 10` 可直接复用既有 `UFW1` / `Ufw.Link` / `StatusIngress` 代码，且通过 `LibreHardwareMonitorLib` 原生支持 Windows 硬件监控温度采集；`Rust` 内存极低（5–15 MB）且跨 macOS/Linux 一致，但需重写协议并另行解决 Windows 传感器采集。
+## ADR-006：`peekbit-daemon` 选型 C# / .NET 10，支持托盘 + 轻量开关设置窗并与 Studio 独立运行（2026-11-27）
+- **状态**：已定案（`C# / .NET 10`）。
+- **决策**：`peekbit-daemon` 采用 `C# / .NET 10` 实现，可脱离浏览器单独使用：常驻系统托盘，并提供浅色极简风的轻量原生设置窗口，覆盖常规开关与基础参数（USB 自动连接/RTC 校时、亮度/夜间时段、皮肤/动画/方向/分钟表情/开机音开关、蜂鸣静音时段、`Agent_Status_Runtime` 开关、外部 PC 监控数据源配置、底部标签开关/顺序及本地 `.ufs2` 应急刷入）；深层像素配色/渐变、卡片样式、TTF 字库工坊、32 槽 GIF 工坊、蜂鸣编曲与社区功能保留在 `peekbit-studio`。
+- **影响**：可直接复用并重构既有 `UFW1` / `UFS2` 协议与烧录状态机，Windows 托盘/电源休眠/共享内存采集原生支持完善，大幅缩短正式版交付周期。
+
+## ADR-007：`peekbit-studio` 选型 React 19 + TypeScript + Vite 纯静态 SPA + Tailwind CSS v4 + shadcn/ui（2026-11-27）
+- **状态**：已定案（`React 19 + Vite`）。
+- **决策**：前端采用 `React 19 + TypeScript + Vite` 构建为纯静态 SPA（零服务端 SSR 运行时），UI 层采用 `Tailwind CSS v4 + shadcn/ui (Radix UI) + Lucide Icons`，默认先交付浅色极简风（Light-Minimalist）硬件工作台界面。
+- **影响**：静态产物可直接托管在 2C2G 服务器 Nginx/Caddy 或 CDN 上（服务端内存开销 `< 30 MB`）；`packages/peekbit-protocol` 保持纯 TS 与 UI 框架解耦。
+
+## ADR-008：外部化 Agent 与 PC 性能数据源（2026-11-27）
+- **状态**：已定案。
+- **决策**：
+  1. **Agent 状态源**：直接作为只读客户端接入外部专用监控服务 `Agent_Status_Runtime` v0.3（读取 `connection.json`，通过 Bearer Token 订阅 `/v3/info` 与 `/v3/events` SSE），不再自建 `SglAgentStatusHost.Ingress.v1` Named Pipe 或各家 Hook 插件目录。
+  2. **PC 性能源**：不自研硬件采样或内核驱动（规避 `WinRing0` 等驱动导致的杀毒软件误报风险），通过可插拔适配器对接成熟外部软件公开接口（首选 `LibreHardwareMonitor` 本地 HTTP Web Server、`AIDA64` 共享内存及通用本地 JSON HTTP），并提供用户图文配置指引。
+- **影响**：后台体量极简、零内核驱动风险，且与 `Agent_Status_Runtime` 职责完全解耦。
+
+## ADR-009：出厂写保护 Bootloader 与救砖自由刷入边界（2026-11-27）
+- **状态**：已定案。
+- **决策**：面向 `bar-279` 与 `mini-169` 的 2 套商用 Bootloader 在销售前由产线写入并开启硬件写保护（WRP），基线冻结且密钥/Bootloader 镜像永不公开传播；服务器仅分发签名后的 `.ufs2` 包，用户软件端不含任何私钥签名、密钥注入或明文 `.ufw` 逻辑。当设备因写入中断或应用损坏仅停留在 Bootloader 模式时，上位机不做强硬拦截，允许用户自由选择 `.ufs2` 发起恢复刷入（仅提示识别到的型号建议），由 Bootloader 硬件端签名、系列、密钥与容量校验兜底安全；Bootloader 本身损坏属于售后返修范围。
+- **影响**：既守住加密与防刷坏底线，又避免误判卡死用户的救砖流程。
+
+## ADR-010：Agent Group v2 全动态 TLV 视觉模型与纯语义 `.pbtheme` v1（2026-11-28）
+- **状态**：已定案（已在 `bar-279` 上板验收通过）。
+- **背景**：固件提交 `62503ab` 彻底移除了硬编码商业品牌枚举（`Codex`/`Claude`/`Cursor` 等）与片上 Flash 持久状态色（`0x3D/0x3E`），升级为 Agent Group v2（`features=0x00003FFF`）。
+- **决策**：
+  1. **运行期全 TLV 驱动**：Agent 页面 5 项动态视觉元素（`0x01 SOURCE_LABEL` `1..16 B`、省略兜底 `SRC UNKNOWN`；`0x02 SOURCE_DOT_COLOR`；`0x03 CHIP_STYLE`；`0x04 STATUS_BAR`；`0x05 STATUS_TEXT` 单色/32 行上下渐变）全部由 `0x60 STATUS_SET`（`22 B` 核心头 + TLV）随态下发与续约热更新，不再写入设备 Flash（Domain 0 升至 `schema 13`，字节 `72..175` 清零预留）。
+  2. **握手聚合与样式归属**：`0x20 GET_CAPS` 扩为 `40 B` 直接携带租约上下限与状态掩码，新客户端无需调用 `0x24 GET_STATUS_LIMITS`；Agent 状态视觉样式归属于 `peekbit-daemon` 配置（`daemon-config`）与纯语义 `.pbtheme` v1（`statusStyle`），并在 `peekbit-studio` 中通过 `0x60` 实时预览。
+- **影响**：固件零品牌硬编码、省去 104 B 持久状态色语义，主题包跨固件与跨板卡完全解耦。

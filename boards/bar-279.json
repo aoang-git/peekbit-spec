@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "boardId": "bar-279",
+  "displayName": "PeekBit Bar (2.79\")",
+  "mcu": "PY32F403xD",
+  "usb": {
+    "vidHex": "0x36B7",
+    "pidAppHex": "0xFF10",
+    "pidBootHex": "0xFF11"
+  },
+  "panel": {
+    "controller": "NV3007",
+    "width": 428,
+    "height": 142,
+    "shape": "rect",
+    "colorFormat": "RGB565",
+    "windowOffsetX": 0,
+    "windowOffsetY": 14
+  },
+  "bootLayout": {
+    "version": 2,
+    "appBaseHex": "0x08008000",
+    "maxAppBytes": 225280,
+    "declaredImageLimitAllowZero": true,
+    "persistenceStartHex": "0x0803F000",
+    "persistenceEndHex": "0x0805F7FF"
+  },
+  "peripherals": {
+    "pwmBacklight": true,
+    "passiveBuzzer": true,
+    "rgbLeds": 0,
+    "tearingEffectPin": true
+  },
+  "supportedApps": [
+    "clock-agent-frames",
+    "clock-agent-proc",
+    "hw-monitor"
+  ]
+}

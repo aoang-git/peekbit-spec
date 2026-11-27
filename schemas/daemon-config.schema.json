@@ -4,7 +4,7 @@
   "title": "PeekBit 后台服务配置",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schemaVersion", "device", "agent", "collectors", "bridge"],
+  "required": ["schemaVersion", "device", "agentRuntime", "hardwareMetrics", "collectors", "alerts", "bridge"],
   "properties": {
     "schemaVersion": { "type": "integer", "const": 1 },
     "device": {
@@ -18,16 +18,81 @@
         "preferredUid": { "type": ["string", "null"] }
       }
     },
-    "agent": {
+    "agentRuntime": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["enabledSources"],
+      "required": ["enabled", "enabledAgents"],
       "properties": {
-        "enabledSources": {
+        "enabled": { "type": "boolean" },
+        "runtimeDir": { "type": ["string", "null"] },
+        "enabledAgents": {
           "type": "array",
-          "items": { "type": "string" }
+          "items": { "type": "string", "minLength": 1, "maxLength": 64 }
         },
-        "stateRules": { "type": "object" }
+        "stateRules": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "faceIds": {
+                "type": "array",
+                "maxItems": 16,
+                "items": { "type": "integer", "minimum": 1 }
+              },
+              "maxDisplaySeconds": { "type": "integer", "minimum": 0, "maximum": 3600 }
+            }
+          }
+        },
+        "standbyFaceIds": {
+          "type": "array",
+          "maxItems": 16,
+          "items": { "type": "integer", "minimum": 1 }
+        },
+        "sourceStyles": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "label": { "type": "string", "minLength": 1, "maxLength": 16, "pattern": "^[\\x20-\\x7E]*[\\x21-\\x7E][\\x20-\\x7E]*$" },
+              "dotColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+              "chipBgColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+              "chipFgColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" }
+            }
+          }
+        },
+        "statusStyles": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "barColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+              "textTopColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+              "textBottomColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+              "chipBgColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+              "chipFgColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" }
+            }
+          }
+        }
+      }
+    },
+    "hardwareMetrics": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["provider", "pollIntervalMs"],
+      "properties": {
+        "provider": {
+          "type": "string",
+          "enum": ["none", "librehardwaremonitor-http", "aida64-shm", "custom-json-http"]
+        },
+        "endpointUrl": { "type": ["string", "null"] },
+        "pollIntervalMs": { "type": "integer", "minimum": 500, "maximum": 60000 },
+        "fieldMapping": {
+          "type": "object",
+          "additionalProperties": { "type": "string" }
+        }
       }
     },
     "collectors": {
@@ -45,17 +110,21 @@
           "items": { "type": "string", "maxLength": 40 }
         },
         "weatherCity": { "type": ["string", "null"] },
-        "fansSource": { "type": ["string", "null"] },
-        "enableHardwareSensors": { "type": "boolean" }
+        "fansSource": { "type": ["string", "null"] }
       }
     },
     "alerts": {
       "type": "object",
       "additionalProperties": false,
+      "required": ["enabled", "quietStartHour", "quietEndHour"],
       "properties": {
         "enabled": { "type": "boolean" },
         "quietStartHour": { "type": "integer", "minimum": 0, "maximum": 23 },
-        "quietEndHour": { "type": "integer", "minimum": 0, "maximum": 23 }
+        "quietEndHour": { "type": "integer", "minimum": 0, "maximum": 23 },
+        "eventPresets": {
+          "type": "object",
+          "additionalProperties": { "type": ["string", "null"] }
+        }
       }
     },
     "bridge": {
