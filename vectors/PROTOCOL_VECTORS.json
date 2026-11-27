@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "schemaVersion": 1,
+  "description": "基于 PY32F403TFT225/docs/NV3007_CLOCK_USB_UFW1.md 实测线缆抓包提炼的跨语言黄金测试向量。",
+  "crc32c": {
+    "polynomial": "0x82F63B78",
+    "init": "0xFFFFFFFF",
+    "xorout": "0xFFFFFFFF",
+    "testInputAscii": "123456789",
+    "expectedHexLE": "839206E3",
+    "expectedU32Hex": "0xE3069283"
+  },
+  "ufw1WireFrames": [
+    {
+      "name": "hello_seq1",
+      "direction": "request",
+      "cmd": "0x01",
+      "seq": 1,
+      "notes": "4 字节随机会话 nonce 0x12345678（小端）",
+      "cobsHex": "07 55 46 57 31 01 01 02 04 09 78 56 34 12 82 53 B1 EA 00"
+    },
+    {
+      "name": "get_caps_seq2",
+      "direction": "request",
+      "cmd": "0x20",
+      "seq": 2,
+      "notes": "空载荷",
+      "cobsHex": "07 55 46 57 31 20 02 01 01 05 B2 F3 B6 69 00"
+    },
+    {
+      "name": "playlist_set_loop_last_idle_angry_seq3",
+      "direction": "request",
+      "cmd": "0x44",
+      "seq": 3,
+      "notes": "LOOP_LAST (0)，count=2，[0x01000001 (idle), 0x01000018 (angry)]",
+      "cobsHex": "07 55 46 57 31 44 03 02 0A 01 03 02 01 01 03 01 18 01 06 01 EC 56 25 0B 00"
+    },
+    {
+      "name": "playlist_set_ok_response_seq3",
+      "direction": "response",
+      "cmd": "0xC4",
+      "seq": 3,
+      "notes": "status=0（成功）",
+      "cobsHex": "07 55 46 57 31 C4 03 02 01 01 05 89 D7 67 B9 00"
+    },
+    {
+      "name": "get_clock_style_seq4",
+      "direction": "request",
+      "cmd": "0x50",
+      "seq": 4,
+      "notes": "空载荷",
+      "cobsHex": "07 55 46 57 31 50 04 01 01 05 EA 5F 28 0E 00"
+    },
+    {
+      "name": "set_clock_style_white_card_seq5",
+      "direction": "request",
+      "cmd": "0x51",
+      "seq": 5,
+      "notes": "schema=1, card_enabled=1, card_bg_rgb565=0xFFFF",
+      "cobsHex": "07 55 46 57 31 51 05 02 04 09 01 01 FF FF 9D 62 8B E3 00"
+    },
+    {
+      "name": "set_home_skin0_date_custom1_seq6",
+      "direction": "request",
+      "cmd": "0x32",
+      "seq": 6,
+      "notes": "skin=0, count=2, tags=[1 (日期), 9 (自定义1)]",
+      "cobsHex": "07 55 46 57 31 32 06 02 04 01 08 02 01 09 4C A9 50 48 00"
+    },
+    {
+      "name": "set_tag_custom1_build_ok_seq7",
+      "direction": "request",
+      "cmd": "0x33",
+      "seq": 7,
+      "notes": "tag_id=9, type=0x10（纯 ASCII）, ttl=30s (0x001E), text='BUILD OK'",
+      "cobsHex": "07 55 46 57 31 33 07 02 0C 04 09 10 1E 0D 42 55 49 4C 44 20 4F 4B EE B3 9E D5 00"
+    },
+    {
+      "name": "set_tag_custom1_clear_seq8",
+      "direction": "request",
+      "cmd": "0x33",
+      "seq": 8,
+      "notes": "tag_id=9, type=0x10, ttl=0（立即清除）",
+      "cobsHex": "07 55 46 57 31 33 08 02 04 03 09 10 01 05 9F A6 EC 32 00"
+    }
+  ]
+}

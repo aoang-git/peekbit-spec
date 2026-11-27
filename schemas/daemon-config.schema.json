@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://peekbit.dev/schemas/daemon-config.schema.json",
+  "title": "PeekBit 后台服务配置",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "device", "agent", "collectors", "bridge"],
+  "properties": {
+    "schemaVersion": { "type": "integer", "const": 1 },
+    "device": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["autoConnect", "autoStart", "autoTimeSync"],
+      "properties": {
+        "autoConnect": { "type": "boolean" },
+        "autoStart": { "type": "boolean" },
+        "autoTimeSync": { "type": "boolean" },
+        "preferredUid": { "type": ["string", "null"] }
+      }
+    },
+    "agent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["enabledSources"],
+      "properties": {
+        "enabledSources": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "stateRules": { "type": "object" }
+      }
+    },
+    "collectors": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "selectedTags": {
+          "type": "array",
+          "maxItems": 5,
+          "items": { "type": "integer", "minimum": 1, "maximum": 13 }
+        },
+        "customAsciiTags": {
+          "type": "array",
+          "maxItems": 5,
+          "items": { "type": "string", "maxLength": 40 }
+        },
+        "weatherCity": { "type": ["string", "null"] },
+        "fansSource": { "type": ["string", "null"] },
+        "enableHardwareSensors": { "type": "boolean" }
+      }
+    },
+    "alerts": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "quietStartHour": { "type": "integer", "minimum": 0, "maximum": 23 },
+        "quietEndHour": { "type": "integer", "minimum": 0, "maximum": 23 }
+      }
+    },
+    "bridge": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["port", "allowedOrigins"],
+      "properties": {
+        "port": { "type": "integer", "const": 17307 },
+        "allowedOrigins": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    }
+  }
+}
