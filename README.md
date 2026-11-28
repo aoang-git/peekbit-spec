@@ -14,3 +14,4 @@ PeekBit 跨仓库契约的唯一真源，集中维护硬件板卡清单、二进
 
 - `peekbit-studio`、`peekbit-daemon` 与嵌入式固件仓均以 `peekbit-spec` 的契约版本号为准，禁止在各代码仓复制协议正文。
 - 发生破坏性或字段级变更时，须同步更新契约文档、Schema 与 `PROTOCOL_VECTORS.json`。
+- 上游嵌入式固件参考仓库本地路径：`C:\Users\renxi\OneDrive\文档\GitHub\PY32F403TFT225`（协议与屏幕渲染真源参考）。
