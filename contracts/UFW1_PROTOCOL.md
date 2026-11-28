@@ -29,7 +29,7 @@ last_verified: 2026-11-28
 | `0x01` | `HELLO` | `4 B` 随机会话 nonce | `50 B` 信息（`role`：`0=Bootloader, 1=App`、`valid`、`12B UID`、`product:u32`、`hardware:u32`、`fwVer:u32`、`appBase:u32`、`appCapacity:u32`、`reservedCrc:u32`、`bootVer:u32`、`layout:u32`、`installedAppVer:u32`） |
 | `0x02` | `INFO` | 空 | `50 B` 只读信息 |
 | `0x03` | `TAKEOVER` | 空 | 空（仅 Bootloader） |
-| `0x04` | `ENTER_BOOT` | 空 | 空（仅应用层；触发复位进入 Bootloader） |
+| `0x04` | `ENTER_BOOT` | 空 | 空（仅应用层；写入保留 RAM `SGL_UFW_TRACE_ENTER_BOOT` 标志并复位进入 Bootloader，触发 30 s 等待窗口） |
 | `0x05` | `BEGIN` | `64 B` UFW 头或 `144 B` UFS2 清单（正式商用端仅发 `144 B` UFS2 清单） | 空（须先执行 `TAKEOVER`） |
 | `0x06` | `WRITE` | `offset:u32 + 1..256 B`（UFS2 密文+标签分片不得跨 `1024 B + 16 B` 记录边界） | `nextOffset:u32` |
 | `0x07` | `COMMIT` | 空 | 空；随后校验 SHA-256 与签名并跳转应用 |
@@ -95,4 +95,4 @@ last_verified: 2026-11-28
 1. **请求前加 `0x00` 定界并清陈旧 RX**：发送 UFW1 请求前（或重连后）须清理串口残留 RX 字节并在请求前补 `0x00` COBS 定界符，防止上一次残帧污染下一帧。
 2. **资源上传期间暂停轮询**：执行 `0x71–0x73`（SGPK v3 / SFNT v2）写入期间，后台必须暂停 5 s 在线标签轮询与 `GET_STATUS` 周期查询；固件端在写 Flash 期间也会排空在途 DMA 并暂停新刷屏。
 3. **248 B 分块重试**：`0x72 RESOURCE_WRITE` 建议按 `248 B` 分块、配置 `3 × 1.5 s` 超时重试，并在报错时带出阶段与字节偏移。
-4. **进 Bootloader 后的 COM 口重枚举**：`0x04 ENTER_BOOT` 会断开应用串口并重新枚举为 Bootloader（`USB Update <UID8>`）。Local Bridge 可由后台自动接管；Web Serial 模式需明确提示用户二次点击选择 Boot 串口。
+4. **进 Bootloader 后的 COM 口重枚举与 30 秒授权窗口**：`0x04 ENTER_BOOT` 会断开应用串口（`36B7:FF10`）并重新枚举为 Bootloader（`36B7:FF11`，`USB Update <UID8>`）。普通通电冷启动保持 2 s（USB 已枚举）/ 5 s（未枚举）自动跳转应用；经 `0x04 ENTER_BOOT` 进入时 Bootloader 读后即清保留 RAM 标志并将等待窗延长至 **30 s**（屏显 `USB UPDATE 30S..01S`），收到有效 `0x01 HELLO` 或 `0x03 TAKEOVER` 即锁定会话取消自动跳转（写许可仍须 `TAKEOVER`），烧录写入期屏显 `000%..100%`。Web Serial 首次刷机可在 30 s 内从容完成 `36B7:FF11` 授权，授权后支持 `getPorts()`/`connect` 事件自动重连；`0x07 COMMIT` 或 `0x09 RUN_APP` 照常跳转回应用。
