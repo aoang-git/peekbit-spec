@@ -53,3 +53,21 @@
   1. **运行期全 TLV 驱动**：Agent 页面 5 项动态视觉元素（`0x01 SOURCE_LABEL` `1..16 B`、省略兜底 `SRC UNKNOWN`；`0x02 SOURCE_DOT_COLOR`；`0x03 CHIP_STYLE`；`0x04 STATUS_BAR`；`0x05 STATUS_TEXT` 单色/32 行上下渐变）全部由 `0x60 STATUS_SET`（`22 B` 核心头 + TLV）随态下发与续约热更新，不再写入设备 Flash（Domain 0 升至 `schema 13`，字节 `72..175` 清零预留）。
   2. **握手聚合与样式归属**：`0x20 GET_CAPS` 扩为 `40 B` 直接携带租约上下限与状态掩码，新客户端无需调用 `0x24 GET_STATUS_LIMITS`；Agent 状态视觉样式归属于 `peekbit-daemon` 配置（`daemon-config`）与纯语义 `.pbtheme` v1（`statusStyle`），并在 `peekbit-studio` 中通过 `0x60` 实时预览。
 - **影响**：固件零品牌硬编码、省去 104 B 持久状态色语义，主题包跨固件与跨板卡完全解耦。
+
+## ADR-011：新增独立 `peekbit-cloud` 仓库与云端技术栈选型（2026-11-29）
+- **状态**：已定案（`Node.js 22 LTS + TypeScript + Hono + SQLite`）。
+- **背景**：已购置腾讯云海外轻量应用服务器与域名，需为 `peekbit-studio`（`ICloudProvider`）提供社区主题分享、签名 `.ufs2` 固件分发与 `peekbit-daemon` 版本索引能力，同时遵守多仓库独立管理原则。
+- **决策**：
+  1. **仓库划分**：在现有 `2+1` 仓库基础上新增独立仓库 `peekbit-cloud`（后端 API + 服务器部署编排 `deploy/`），与 `peekbit-spec`、`peekbit-studio`、`peekbit-daemon` 保持分仓协作。
+  2. **后端技术栈**：采用 `Node.js 22 LTS + TypeScript + Hono + Zod`，数据库采用 `SQLite`（`better-sqlite3` WAL 模式 + `Drizzle ORM`）。与前端全栈同构 TS，便于复用 `peekbit-spec` 契约与资源校验逻辑（强拦截含裸 `0x3F`/`0x5B` Flash 镜像的非法包，禁止社区上传 `.ufs2`）；SQLite 单文件零常驻内存开销，适配轻量服务器资源预算。
+  3. **文件存储与鉴权**：初期采用宿主机持久化卷按 `SHA256` 内容寻址存储（`/srv/peekbit/storage`）并由 Caddy 静态直出，后续可平滑切换至对象存储/CDN；社区用户采用 `GitHub OAuth 2.0 + JWT`，官方 `.ufs2` 与 `daemon` 版本发布受管理员白名单保护。
+- **影响**：服务端资源占用极低（预计 `< 250 MB`），协议校验与前端零漂移，且未来向对象存储迁移成本极低。
+
+## ADR-012：复用宿主机 ACLI Caddy 与 GitHub Actions 推产物自动部署（2026-11-29）
+- **状态**：已定案。
+- **背景**：实机巡检确认目标服务器为 Ubuntu Server 24.04 LTS（2C4G / 60G），宿主机已运行由腾讯云 `acli` 托管的 `caddy.service` 并占用 `80/443` 端口（同时提供 Hermes Agent Web Dashboard 服务）。
+- **决策**：
+  1. **入口与容器边界**：Docker Compose（插件 `v5.8.1`，统一使用 `docker compose` 命令）仅运行 `peekbit-api` 单容器并绑定回环 `127.0.0.1:3000:3000`；不在 Docker 内另起绑定 `80/443` 的 Caddy，公网入口复用宿主机现有 `caddy.service`，避免端口冲突并保留 `acli` 既有托管能力。
+  2. **宿主机目录契约**：所有运行与持久化目录统一收口至 `/srv/peekbit/{studio,storage,db,caddy_data,caddy_config}`（属主 `ubuntu:ubuntu`），无需日常 `sudo` 操作。
+  3. **Git Push 自动部署**：所有构建与测试在 GitHub Actions Runner 完成，服务器仅接收产物。`peekbit-studio` 推送 `main` 后执行 `npm ci && npm run check` 并通过 `rsync` 同步静态 `dist/` 至 `/srv/peekbit/studio`；`peekbit-cloud` 推送 `main` 后构建 `linux/amd64` 镜像推送至 GHCR，再经 SSH 拉取并热更新 `api` 容器。
+- **影响**：避免在轻量服务器上运行前端构建导致内存抖动，明确区分 CI 自动发布与 Hermes Agent 运维巡检职责。
