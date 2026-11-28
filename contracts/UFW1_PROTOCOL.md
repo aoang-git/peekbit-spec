@@ -26,7 +26,7 @@ last_verified: 2026-11-28
 ### 2.1 Bootloader 与 UFS2 签名升级（`0x01–0x0B`）
 | 操作码 | 名称 | 请求载荷 | 成功数据（不含 `status`） |
 |---|---|---|---|
-| `0x01` | `HELLO` | `4 B` 随机会话 nonce | `50 B` 信息（`role`、`valid`、`12B UID`、`product:u32`、`hardware:u32`、`fwVer:u32`、`appBase:u32`、`appCapacity:u32`、`reservedCrc:u32`、`bootVer:u32`、`layout:u32`、`installedAppVer:u32`） |
+| `0x01` | `HELLO` | `4 B` 随机会话 nonce | `50 B` 信息（`role`：`0=Bootloader, 1=App`、`valid`、`12B UID`、`product:u32`、`hardware:u32`、`fwVer:u32`、`appBase:u32`、`appCapacity:u32`、`reservedCrc:u32`、`bootVer:u32`、`layout:u32`、`installedAppVer:u32`） |
 | `0x02` | `INFO` | 空 | `50 B` 只读信息 |
 | `0x03` | `TAKEOVER` | 空 | 空（仅 Bootloader） |
 | `0x04` | `ENTER_BOOT` | 空 | 空（仅应用层；触发复位进入 Bootloader） |
