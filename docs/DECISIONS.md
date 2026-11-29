@@ -58,7 +58,7 @@
 - **状态**：已定案（`Node.js 22 LTS + TypeScript + Hono + SQLite`）。
 - **背景**：已购置腾讯云海外轻量应用服务器与域名，需为 `peekbit-studio`（`ICloudProvider`）提供社区主题/字库/媒体分享、签名 `.ufs2` 固件分发与 `peekbit-daemon` 版本索引能力，同时遵守多仓库独立管理原则。
 - **决策**：
-  1. **仓库划分与可见性**：在现有 `2+1` 仓库基础上新增独立 **Private** 仓库 `peekbit-cloud`（后端 API + 服务器部署编排 `deploy/`），与 `peekbit-spec`、`peekbit-studio`、`peekbit-daemon` 保持分仓协作；服务器拉取 GHCR 私有镜像使用只读 `read:packages` 凭据。
+  1. **仓库划分与可见性**：在现有 `2+1` 仓库基础上新增独立 **Public** 仓库 `peekbit-cloud`（后端 API + 服务器部署编排 `deploy/`），与 `peekbit-spec`、`peekbit-studio`、`peekbit-daemon` 保持分仓协作；GHCR 镜像随仓库公开，服务器 `docker compose pull` 零额外凭据。
   2. **后端技术栈**：采用 `Node.js 22 LTS + TypeScript + Hono + Zod`，数据库采用 `SQLite`（`better-sqlite3` WAL 模式 + `Drizzle ORM`）。与前端全栈同构 TS，便于复用 `peekbit-spec` 契约与资源校验逻辑（强拦截含裸 `0x3F`/`0x5B` Flash 镜像的非法包，禁止社区上传 `.ufs2`）；SQLite 单文件零常驻内存开销，适配轻量服务器资源预算。
   3. **极简存储与鉴权**：采用宿主机持久化卷按 `SHA256` 内容寻址存储（`/srv/peekbit/storage`）并由 Caddy 静态直出；不存储冗余预览图（由前端根据语义配置/实体数据参数化实时绘制），主题/字库/媒体彼此解耦可自由组合。社区采用极简「用户名+密码（`scrypt` + JWT）」实现发布署名与防滥用，上传即展示（无评论与举报），管理员拥有版本管理（按 `boardId × firmwareId × panelId` 分级）、作品删隐/精选与用户列表改密/封禁权限。
 - **影响**：服务端资源占用极低（预计 `< 250 MB`），协议校验与前端零漂移，硬件×固件×面板关系清晰且安全治理边界简单可控。
