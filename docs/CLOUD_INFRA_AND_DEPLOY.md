@@ -57,8 +57,8 @@ last_verified: 2026-11-29
 
 ## 4. 下一步待办（续接清单）
 
-1. **确认 `aoangen.top` 子域名规划与 DNS 解析**：明确是否独占主域名（如 `aoangen.top` + `api.aoangen.top`）或使用项目二级域名（如 `peekbit.aoangen.top` + `api.peekbit.aoangen.top`），并在腾讯云 DNSPod 添加 A 记录指向轻量服务器公网 IP。
-2. **确认宿主机 Caddy 安全接入方案**：核实 `acli` 是否有安全新增站点片段的方式或使用独立引入文件，确保 `aoangen.top` 路由不被 `acli` 更新覆盖且不影响 Hermes Web Dashboard。
+1. **配置 `aoangen.top` 二级域名与 DNS 解析（已确认）**：采用 `peekbit.aoangen.top`（Studio 前端）+ `api.peekbit.aoangen.top`（后端 API 与 `/storage` 静态直出），并在腾讯云 DNSPod 添加 A 记录指向轻量服务器公网 IP。
+2. **确认宿主机 Caddy 安全接入方案**：核实 `acli` 是否有安全新增站点片段的方式或使用独立引入文件，确保 `peekbit.aoangen.top` 路由不被 `acli` 更新覆盖且不影响 Hermes Web Dashboard。
 3. **生成 CI 部署密钥**：在服务器生成 GitHub Actions 专用 `ed25519` 部署密钥并写入对应仓库 Secrets。
 4. **初始化 `peekbit-cloud` 仓库**：落地 Hono + Drizzle(SQLite) 骨架（健康检查、`GET /v1/firmwares`、`GET/POST /v1/community/items`）、`Dockerfile`、`deploy/compose.yaml`、`HERMES_RUNBOOK.md` 与 GitHub Actions Workflow。
 5. **对接 `peekbit-studio`**：新增 `httpProvider.ts` 实现 `ICloudProvider`，配置 `VITE_CLOUD_MODE` 与 `VITE_API_BASE` 并完成首轮 `git push` 自动部署闭环。

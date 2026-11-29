@@ -22,6 +22,5 @@
 
 ## 下一步
 
-1. 完成 `peekbit-studio` 本地端收尾（本地 `.ufs2` 实机烧录验收 + 蜂鸣器/自定义标签测试小工具）。Bootloader 30 s `ENTER_BOOT` 等待窗、`HELLO` 会话锁定与屏显倒计时/进度条已在固件端完成并上板验收（`PY32F403TFT225@2d07833`），已同步至 `contracts/UFW1_PROTOCOL.md`。
+1. 完成 `peekbit-studio` 本地端收尾：同步离线持久化自定义标签（`0x5C/0x5D`，`features=0x00007FFF`，Domain 1 schema 2）与蜂鸣器调音台（`0x57 BUZZER_PLAY` + Web Audio 试听）。Bootloader 30 s `ENTER_BOOT` 等待窗、`HELLO` 会话锁定与屏显倒计时/进度条已在固件端完成并上板验收（`PY32F403TFT225@2d07833`）。
 2. 启动 `peekbit-daemon`（.NET 10）M1 工程落地。
-3. **远期协议/固件扩展需求记录**：支持离线持久化自定义显示内容标签（掉电保存于设备 Flash，使离线模式除日期/星期/农历外也能显示用户自定义文字标签）。

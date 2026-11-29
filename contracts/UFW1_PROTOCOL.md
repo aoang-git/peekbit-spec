@@ -54,7 +54,7 @@ last_verified: 2026-11-28
 
 ## 3. 第二层 — `App 0x01: Clock & Agent`（`bar-279`）[`status: active`]
 
-- **`GET_CAPS.features` 能力位（`0x00003FFF`）**：
+- **`GET_CAPS.features` 能力位（`0x00007FFF`）**：
   - `bit 0..4`：时钟、动作、Agent、资源、主题设置
   - `bit 5`：反显数字卡片模式（`0x50/0x51`）
   - `bit 6`：底部自定义 ASCII 标签槽 `9..13`（`0x33` `type=0x10/0x11`）
@@ -65,12 +65,14 @@ last_verified: 2026-11-28
   - `bit 11`：SGPK v3 统一媒体槽 + SFNT v2 双槽字库 + 248 B 高速分块 + 分离式 `wire_id`（`0x01/0x02/0x03`，句柄 `0x80–0x9F`）
   - `bit 12`：纯自定义短 ASCII 来源标签与单一 `SRC UNKNOWN` 兜底（无硬编码品牌枚举）
   - `bit 13`：Agent Group v2（`0x60 STATUS_SET` `22B+4*count` + TLV 扩展、`0x21 GET_STATUS` v2 完整 `wire_id`+标签、`0x20 GET_CAPS` 40 B 聚合限额）
+  - `bit 14`：2 个离线持久化自定义 ASCII 标签（`0x5C GET_PERSIST_TAGS` / `0x5D SET_PERSIST_TAGS`，Domain 1 schema 2，标签 ID `14/15` + `offline_local_mask` bit 0..2）
 - **时钟、标签、亮度、蜂鸣器与 Domain 0/1 设置**：
-  - `0x31 DATE_CAROUSEL`、`0x32 SET_HOME`、`0x33 SET_TAG`、`0x34 GET_UI_CAPS`（13 项）、`0x35 GET_CLOCK_ANIM_CAPS`、`0x36 SET_CLOCK_ANIM`
+  - `0x31 DATE_CAROUSEL`、`0x32 SET_HOME`、`0x33 SET_TAG`、`0x34 GET_UI_CAPS`（15 项，含持久自定义标签 `14/15` `type=0x12`）、`0x35 GET_CLOCK_ANIM_CAPS`、`0x36 SET_CLOCK_ANIM`
   - `0x37/0x38 GET/SET_DEVICE_SETTINGS`、`0x39/0x3A GET/SET_MINUTE_FACE_PLAN`、`0x3B/0x3C GET/SET_CLOCK_COLOR_PROFILE`、`0x3F THEME_SETTINGS`（`256 B` Domain 0 schema 13，偏移 `72..175` 清零预留；兼容读取旧 `228 B` schema 9/10 与 `256 B` schema 11/12，旧 `0x3D/0x3E` 已移除；PeekBit 正式端按语义命令读写，`.pbtheme` v1 不嵌入裸 256 B 镜像）
   - `0x50/0x51 GET/SET_CLOCK_STYLE`、`0x52/0x53 GET/SET_TAG_COLOR_PROFILE`、`0x54/0x55 GET/SET_BRIGHTNESS`、`0x56 SET_BRIGHTNESS_PREVIEW`（仅改 RAM，15 s 自动过期）
   - `0x57 BUZZER_PLAY`（`repeat:u8 1..5, count:u8 0..16`，每步 `8 B` `(start_hz, end_hz, duty_permille, duration_ms)`；`count=0` 立即静音；累计上限 15 s）
-  - `0x58/0x59 GET/SET_FACE_EXT`（Domain 1 `SGLX` schema 1）、`0x5A FACTORY_RESET`（原子重置 Domain 0+1，保留 SFNT/SGPK）、`0x5B EXT_SETTINGS`（`256 B` Domain 1）
+  - `0x58/0x59 GET/SET_FACE_EXT`（Domain 1 `SGLX` schema 2）、`0x5A FACTORY_RESET`（原子重置 Domain 0+1，保留 SFNT/SGPK）、`0x5B EXT_SETTINGS`（`256 B` Domain 1，兼容 schema 1/2）
+  - `0x5C GET_PERSIST_TAGS`（`102 B`：`schema:u8=1, storage_status:u8, generation:u32, offline_local_mask:u8, slot_count:u8=2` + 2×47 B `(enabled:u8, bg_rgb565:u16, fg_rgb565:u16, text_len:u8, text[40], reserved:u8)`）、`0x5D SET_PERSIST_TAGS`（`9 + text_len` B：按单槽或 `slot_index=0xFF` 仅改 mask 保存，写入 Domain 1 并立即刷新页脚）
 - **表情与 Agent 控制（`0x40–0x4A`、`0x60–0x61`）**：
   - `0x40 GET_FACE_CAPS`、`0x41 GET_FACE_CATALOG`、`0x42 GET_PLAYBACK`、`0x43 FACE_PLAY(id:u32)`
   - `0x44–0x49 PLAYLIST_*`、`0x4A SET_APPEARANCE`
