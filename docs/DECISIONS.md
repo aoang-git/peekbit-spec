@@ -25,7 +25,7 @@
 - **影响**：大幅精简协议栈、配置校验与测试面，消除历史分支复杂度并保证主题跨板卡可移植。
 
 ## ADR-006：`peekbit-daemon` 选型 C# / .NET 10，支持托盘 + 轻量开关设置窗并与 Studio 独立运行（2026-11-27）
-- **状态**：已定案（`C# / .NET 10`）。
+- **状态**：已被 ADR-013 取代（原 `C# / .NET 10`）。
 - **决策**：`peekbit-daemon` 采用 `C# / .NET 10` 实现，可脱离浏览器单独使用：常驻系统托盘，并提供浅色极简风的轻量原生设置窗口，覆盖常规开关与基础参数（USB 自动连接/RTC 校时、亮度/夜间时段、皮肤/动画/方向/分钟表情/开机音开关、蜂鸣静音时段、`Agent_Status_Runtime` 开关、外部 PC 监控数据源配置、底部标签开关/顺序及本地 `.ufs2` 应急刷入）；深层像素配色/渐变、卡片样式、TTF 字库工坊、32 槽 GIF 工坊、蜂鸣编曲与社区功能保留在 `peekbit-studio`。
 - **影响**：可直接复用并重构既有 `UFW1` / `UFS2` 协议与烧录状态机，Windows 托盘/电源休眠/共享内存采集原生支持完善，大幅缩短正式版交付周期。
 
@@ -71,3 +71,11 @@
   2. **宿主机目录契约**：所有运行与持久化目录统一收口至 `/srv/peekbit/{studio,storage,db,caddy_data,caddy_config}`（属主 `ubuntu:ubuntu`），无需日常 `sudo` 操作。
   3. **Git Push 自动部署**：所有构建与测试在 GitHub Actions Runner 完成，服务器仅接收产物。`peekbit-studio` 推送 `main` 后执行 `npm ci && npm run check` 并通过 `rsync` 同步静态 `dist/` 至 `/srv/peekbit/studio`；`peekbit-cloud` 推送 `main` 后构建 `linux/amd64` 镜像推送至 GHCR，再经 SSH 拉取并热更新 `api` 容器。
 - **影响**：避免在轻量服务器上运行前端构建导致内存抖动，明确区分 CI 自动发布与 Hermes Agent 运维巡检职责。
+
+## ADR-013：`peekbit-daemon` 技术栈切换为 Rust + Tauri v2（2026-12-01）
+- **状态**：已定案（`Rust + Tauri v2 + React/TypeScript`，取代 ADR-006）。
+- **背景**：Agent 监测已由外部 `Agent_Status_Runtime` 承担，PC 性能指标由外部 LibreHardwareMonitor / AIDA64 / 自定义 JSON 提供，`peekbit-daemon` 自身聚焦于轻量常驻守护（USB 串口 UFW1、SSE 消费与多 Agent 仲裁、Local Bridge 与托盘）与 Windows 11 Mica 毛玻璃风格轻量设置窗。
+- **决策**：
+  1. **后台核心（纯 Rust）**：采用 Rust + Tokio 实现串口守护、UFW1/UFS2 协议与烧录、Agent SSE 消费与多会话仲裁、外部指标采集、蜂鸣器联动与 `127.0.0.1:17307` Local Bridge，并驻留系统托盘。
+  2. **按需销毁式 Tauri v2 设置窗**：使用 Tauri v2 + `window-vibrancy`（Windows 11 Mica/Acrylic）+ React/Tailwind 精准还原 Win11 云母浅色极简控制面板；窗口仅在用户打开设置时创建，关闭窗口时**销毁 WebView2 实例**（而非隐藏常驻），确保后台纯 Rust 常驻内存控制在 `15–20 MB` 以内、安装包体积 `5–10 MB` 级，并保留未来跨平台能力。
+- **影响**：安装包体积、长期常驻资源占用与现代毛玻璃 UI 视觉还原度全面提升；保持所有外部协议契约（`UFW1`、`LOCAL_BRIDGE_API`、`AGENT_INGRESS_SPEC`、`daemon-config.schema.json`）不变。
