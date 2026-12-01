@@ -48,7 +48,7 @@ last_verified: 2026-11-28
 | `0x24` | `GET_STATUS_LIMITS` | 空 | *(已并入 `0x20 GET_CAPS` 偏移 `30..39`，新客户端无需调用)* |
 | `0x25` | `PING` | 空 | `4 B` 普通回执 |
 | `0x26` | `GET_DISPLAY_STATS` | 空 | `7×u32`：完成批次、峰值栅格/提交/间隔周期、提交错误、DMA 超时、核频 Hz |
-| `0x30` | `SET_TIME` | `8 B`：`year-2000, month, day, hour, min, sec, weekday, 0` | `4 B` 普通回执 |
+| `0x30` | `SET_TIME` | `8 B`：`year-2000, month, day, weekday(1..7), hour, min, sec, 0` | `4 B` 普通回执 |
 
 ---
 
