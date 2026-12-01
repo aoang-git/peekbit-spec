@@ -145,6 +145,27 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
+        "onlineTagsEnabled": { "type": "boolean" },
+        "onlineTags": {
+          "type": "array",
+          "maxItems": 5,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "kind", "enabled", "bgColor", "fgColor"],
+            "properties": {
+              "id": { "type": "string", "minLength": 1, "maxLength": 64 },
+              "kind": {
+                "type": "string",
+                "enum": ["date", "week", "lunar", "ip", "net", "sys_load", "weather", "bilibili", "github", "custom"]
+              },
+              "enabled": { "type": "boolean" },
+              "bgColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+              "fgColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+              "param": { "type": ["string", "null"], "maxLength": 80 }
+            }
+          }
+        },
         "selectedTags": {
           "type": "array",
           "maxItems": 5,
