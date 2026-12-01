@@ -146,6 +146,7 @@
       "additionalProperties": false,
       "properties": {
         "onlineTagsEnabled": { "type": "boolean" },
+        "fastRefreshMs": { "type": "integer", "minimum": 100, "maximum": 10000 },
         "onlineTags": {
           "type": "array",
           "maxItems": 5,
@@ -162,7 +163,28 @@
               "enabled": { "type": "boolean" },
               "bgColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
               "fgColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
-              "param": { "type": ["string", "null"], "maxLength": 80 }
+              "param": { "type": ["string", "null"], "maxLength": 120 },
+              "format": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "mode": {
+                    "type": "string",
+                    "enum": ["both", "cpu", "ram", "rotate", "down", "up", "auto", "full", "compact", "temp_cond", "temp_only", "k", "w", "raw"]
+                  },
+                  "rotateSec": { "type": "integer", "minimum": 1, "maximum": 60 },
+                  "showPercent": { "type": "boolean" },
+                  "showPrefix": { "type": "boolean" },
+                  "primaryPrefix": { "type": "string", "maxLength": 12, "pattern": "^[\\x20-\\x7E]*$" },
+                  "secondaryPrefix": { "type": "string", "maxLength": 12, "pattern": "^[\\x20-\\x7E]*$" },
+                  "suffix": { "type": "string", "maxLength": 12, "pattern": "^[\\x20-\\x7E]*$" },
+                  "netBasis": { "type": "string", "enum": ["byte", "bit"] },
+                  "netScale": { "type": "string", "enum": ["auto", "k", "m", "g"] },
+                  "unitK": { "type": "string", "maxLength": 8, "pattern": "^[\\x20-\\x7E]*$" },
+                  "unitM": { "type": "string", "maxLength": 8, "pattern": "^[\\x20-\\x7E]*$" },
+                  "unitG": { "type": "string", "maxLength": 8, "pattern": "^[\\x20-\\x7E]*$" }
+                }
+              }
             }
           }
         },
