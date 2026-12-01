@@ -16,6 +16,10 @@
         "autoStart": { "type": "boolean" },
         "autoTimeSync": { "type": "boolean" },
         "playConnectBeep": { "type": "boolean" },
+        "firmwareProfile": {
+          "type": "string",
+          "enum": ["auto", "clock-agent", "hw-monitor"]
+        },
         "preferredUid": { "type": ["string", "null"] }
       }
     },
