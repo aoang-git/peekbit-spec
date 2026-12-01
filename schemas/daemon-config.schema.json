@@ -15,6 +15,7 @@
         "autoConnect": { "type": "boolean" },
         "autoStart": { "type": "boolean" },
         "autoTimeSync": { "type": "boolean" },
+        "playConnectBeep": { "type": "boolean" },
         "preferredUid": { "type": ["string", "null"] }
       }
     },
