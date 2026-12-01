@@ -21,13 +21,54 @@
     "agentRuntime": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["enabled", "enabledAgents"],
+      "required": ["enabled", "agentProfiles"],
       "properties": {
         "enabled": { "type": "boolean" },
         "runtimeDir": { "type": ["string", "null"] },
         "enabledAgents": {
           "type": "array",
           "items": { "type": "string", "minLength": 1, "maxLength": 64 }
+        },
+        "agentProfiles": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["mode", "label", "dotColor"],
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": ["off", "file", "plugin", "hybrid"]
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 16,
+                "pattern": "^[\\x20-\\x7E]*[\\x21-\\x7E][\\x20-\\x7E]*$"
+              },
+              "dotColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+              "chipBgColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+              "chipFgColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+              "states": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "faceIds": {
+                      "type": "array",
+                      "maxItems": 16,
+                      "items": { "type": "integer", "minimum": 1, "maximum": 32 }
+                    },
+                    "barColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+                    "textTopColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+                    "textBottomColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+                    "maxDisplaySeconds": { "type": "integer", "minimum": 0, "maximum": 3600 }
+                  }
+                }
+              }
+            }
+          }
         },
         "stateRules": {
           "type": "object",
