@@ -68,7 +68,8 @@
                     "barColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
                     "textTopColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
                     "textBottomColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
-                    "maxDisplaySeconds": { "type": "integer", "minimum": 0, "maximum": 3600 }
+                    "maxDisplaySeconds": { "type": "integer", "minimum": 0, "maximum": 3600 },
+                    "staleTimeoutSeconds": { "type": "integer", "minimum": 0, "maximum": 86400 }
                   }
                 }
               }
