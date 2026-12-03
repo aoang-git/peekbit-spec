@@ -2,7 +2,7 @@
 status: active
 spec_version: 1.0
 applies_to: [peekbit-spec, peekbit-studio, peekbit-daemon, firmware]
-last_verified: 2026-11-28
+last_verified: 2026-12-03
 ---
 
 # UFW1 与 UFS2 串口通信协议
@@ -42,41 +42,44 @@ last_verified: 2026-11-28
 | 操作码 | 名称 | 请求 | 成功数据 |
 |---|---|---|---|
 | `0x20` | `GET_CAPS` | 空 | `40 B`：`version:u8=1, profile:u8 (1=FRAMES,2=PROC), width:u16, height:u16, max_payload:u16, minute_limit:u8, playlist_limit:u8, catalog_gen:u32, clock_ver:u8, face_ver:u8, agent_ver:u8=2, resource_ver:u8=2, features:u32, face_slot_bytes:u32, font_slot_bytes:u32, lease_min_ms:u16, lease_max_ms:u16, lease_default_ms:u16, renew_default_ms:u16, status_mask:u16` |
-| `0x21` | `GET_STATUS` | 空 | `32 + label_len B`（v2）：布局、租约活动、状态、置信度各 u8，`face_wire_id:u32`，epoch/状态/Agent 实例/经过秒数/剩余租约 ms 各 u32，最后错误 u16，`style_flags:u8`（bit0..4=`label`/`dot`/`chip`/`bar`/`text`）、`label_len:u8 (0..16)` 及当前 `label_ascii` |
+| `0x21` | `GET_STATUS` | 空 | `32 + label_len B`（v2）：布局、租约活动、状态、置信度各 u8，`face_wire_id:u32`，epoch/状态/Agent 实例/经过秒数/剩余租约 ms 各 u32，最后错误 u16，`style_flags:u8`（bit0..6=`label`/`dot`/`chip`/`bar`/`text`/`title`/`chips`）、`label_len:u8 (0..16)` 及当前 `label_utf8` |
 | `0x22` | `PERSISTENCE_CRC` | `start:u8`（`1` 启动，`0` 轮询） | `ready:u8, crc:u32`（覆盖持久区如 `0x0803F000–0x0805F7FF`） |
 | `0x23` | `GET_DIAG` | 空 | `84 B`：应用、USB 与 Agent 诊断计数 |
-| `0x24` | `GET_STATUS_LIMITS` | 空 | *(已并入 `0x20 GET_CAPS` 偏移 `30..39`，新客户端无需调用)* |
 | `0x25` | `PING` | 空 | `4 B` 普通回执 |
 | `0x26` | `GET_DISPLAY_STATS` | 空 | `7×u32`：完成批次、峰值栅格/提交/间隔周期、提交错误、DMA 超时、核频 Hz |
 | `0x30` | `SET_TIME` | `8 B`：`year-2000, month, day, weekday(1..7), hour, min, sec, 0` | `4 B` 普通回执 |
+
+*(注：旧 `0x24 GET_STATUS_LIMITS` 已移除并合入 `0x20 GET_CAPS` 偏移 `30..39`。)*
 
 ---
 
 ## 3. 第二层 — `App 0x01: Clock & Agent`（`bar-279`）[`status: active`]
 
-- **`GET_CAPS.features` 能力位（`0x00007FFF`）**：
+- **`GET_CAPS.features` 能力位（`0x0000FFFF`）**：
   - `bit 0..4`：时钟、动作、Agent、资源、主题设置
-  - `bit 5`：反显数字卡片模式（`0x50/0x51`）
-  - `bit 6`：底部自定义 ASCII 标签槽 `9..13`（`0x33` `type=0x10/0x11`）
+  - `bit 5`：反显数字卡片模式（`0x50/0x51`；开启时 Agent 右侧胶囊左缘自动对齐 `x=153`）
+  - `bit 6`：底部自定义 UTF-8/ASCII 标签槽 `9..13`（`0x33` `type=0x10/0x11`）
   - `bit 7`：内置标签持久化配色（`0x52/0x53`）
   - `bit 8`：硬件 PWM 调光与夜间分时亮度（`0x54–0x56`）
   - `bit 9`：无源蜂鸣器音序/扫频执行（`0x57`）
-  - `bit 10`：Domain 1 表情外观/启动音持久化与一键恢复默认（`0x58–0x5B`）
+  - `bit 10`：Domain 1 表情外观/启动音持久化与一键恢复默认（`0x58–0x5A`）
   - `bit 11`：SGPK v3 统一媒体槽 + SFNT v2 双槽字库 + 248 B 高速分块 + 分离式 `wire_id`（`0x01/0x02/0x03`，句柄 `0x80–0x9F`）
-  - `bit 12`：纯自定义短 ASCII 来源标签与单一 `SRC UNKNOWN` 兜底（无硬编码品牌枚举）
+  - `bit 12`：纯自定义短 UTF-8/ASCII 来源标签与单一 `SRC UNKNOWN` 兜底（无硬编码品牌枚举）
   - `bit 13`：Agent Group v2（`0x60 STATUS_SET` `22B+4*count` + TLV 扩展、`0x21 GET_STATUS` v2 完整 `wire_id`+标签、`0x20 GET_CAPS` 40 B 聚合限额）
-  - `bit 14`：2 个离线持久化自定义 ASCII 标签（`0x5C GET_PERSIST_TAGS` / `0x5D SET_PERSIST_TAGS`，Domain 1 schema 2，标签 ID `14/15` + `offline_local_mask` bit 0..2）
+  - `bit 14`：2 个离线持久化自定义标签（`0x5C GET_PERSIST_TAGS` / `0x5D SET_PERSIST_TAGS`，Domain 1 schema 2，标签 ID `14/15` + `offline_local_mask` bit 0..2）
+  - `bit 15`：扩展内置 UTF-8 字库与对外字库查询（`0x5E GET_FONT_CHARSET`，`g_nv_label18` 205 字 / `g_nv_status32` 154 字）、在线/离线标签放开 BMP UTF-8、Agent `0x60` 支持 `TLV 0x07 STATUS_TITLE` 与 `TLV 0x08 STATUS_CHIPS`
 - **时钟、标签、亮度、蜂鸣器与 Domain 0/1 设置**：
-  - `0x31 DATE_CAROUSEL`、`0x32 SET_HOME`、`0x33 SET_TAG`、`0x34 GET_UI_CAPS`（15 项，含持久自定义标签 `14/15` `type=0x12`）、`0x35 GET_CLOCK_ANIM_CAPS`、`0x36 SET_CLOCK_ANIM`
-  - `0x37/0x38 GET/SET_DEVICE_SETTINGS`、`0x39/0x3A GET/SET_MINUTE_FACE_PLAN`、`0x3B/0x3C GET/SET_CLOCK_COLOR_PROFILE`、`0x3F THEME_SETTINGS`（`256 B` Domain 0 schema 13，偏移 `72..175` 清零预留；兼容读取旧 `228 B` schema 9/10 与 `256 B` schema 11/12，旧 `0x3D/0x3E` 已移除；PeekBit 正式端按语义命令读写，`.pbtheme` v1 不嵌入裸 256 B 镜像）
+  - `0x32 SET_HOME`、`0x33 SET_TAG`（支持合法 BMP UTF-8）、`0x34 GET_UI_CAPS`（15 项，含持久自定义标签 `14/15` `type=0x12`）、`0x35 GET_CLOCK_ANIM_CAPS`、`0x36 SET_CLOCK_ANIM`
+  - `0x37/0x38 GET/SET_DEVICE_SETTINGS`、`0x39/0x3A GET/SET_MINUTE_FACE_PLAN`、`0x3B/0x3C GET/SET_CLOCK_COLOR_PROFILE`（旧 `0x31 DATE_CAROUSEL`、`0x3D/0x3E`、`0x3F THEME_SETTINGS` 与 `0x5B EXT_SETTINGS` 已全部移除）
   - `0x50/0x51 GET/SET_CLOCK_STYLE`、`0x52/0x53 GET/SET_TAG_COLOR_PROFILE`、`0x54/0x55 GET/SET_BRIGHTNESS`、`0x56 SET_BRIGHTNESS_PREVIEW`（仅改 RAM，15 s 自动过期）
   - `0x57 BUZZER_PLAY`（`repeat:u8 1..5, count:u8 0..16`，每步 `8 B` `(start_hz, end_hz, duty_permille, duration_ms)`；`count=0` 立即静音；累计上限 15 s）
-  - `0x58/0x59 GET/SET_FACE_EXT`（Domain 1 `SGLX` schema 2）、`0x5A FACTORY_RESET`（原子重置 Domain 0+1，保留 SFNT/SGPK）、`0x5B EXT_SETTINGS`（`256 B` Domain 1，兼容 schema 1/2）
-  - `0x5C GET_PERSIST_TAGS`（`102 B`：`schema:u8=1, storage_status:u8, generation:u32, offline_local_mask:u8, slot_count:u8=2` + 2×47 B `(enabled:u8, bg_rgb565:u16, fg_rgb565:u16, text_len:u8, text[40], reserved:u8)`）、`0x5D SET_PERSIST_TAGS`（`9 + text_len` B：按单槽或 `slot_index=0xFF` 仅改 mask 保存，写入 Domain 1 并立即刷新页脚）
+  - `0x58/0x59 GET/SET_FACE_EXT`（Domain 1 `SGLX` schema 2）、`0x5A FACTORY_RESET`（原子重置 Domain 0+1，保留 SFNT/SGPK）
+  - `0x5C GET_PERSIST_TAGS`（`102 B`：`schema:u8=1, storage_status:u8, generation:u32, offline_local_mask:u8, slot_count:u8=2` + 2×47 B `(enabled:u8, bg_rgb565:u16, fg_rgb565:u16, text_len:u8, text_utf8[40], reserved:u8)`）、`0x5D SET_PERSIST_TAGS`（`9 + text_len` B：支持合法 BMP UTF-8，按单槽或 `slot_index=0xFF` 仅改 mask 保存，写入 Domain 1 并立即刷新页脚）
+  - `0x5E GET_FONT_CHARSET`（请求 `3 B`：`font_id:u8 (0=g_nv_label18, 1=g_nv_status32), start_index:u16 LE`；响应 `8 + 2*returned B`：`font_id:u8, height:u8, flags:u8 (bit0=完整ASCII, bit1=仅列>=0x80码点), returned:u8, list_total:u16 LE, next_index:u16 LE (0xFFFF=结束), codepoints[returned]:u16 LE`）
 - **表情与 Agent 控制（`0x40–0x4A`、`0x60–0x61`）**：
   - `0x40 GET_FACE_CAPS`、`0x41 GET_FACE_CATALOG`、`0x42 GET_PLAYBACK`、`0x43 FACE_PLAY(id:u32)`
   - `0x44–0x49 PLAYLIST_*`、`0x4A SET_APPEARANCE`
-  - `0x60 STATUS_SET`（v2，直通 260 B 路径：`22 B` 核心头 + `4*count B` `u32` 动作 ID + TLV 扩展区：`0x01 SOURCE_LABEL 1..16 B ASCII` 缺省兜底 `SRC UNKNOWN`、`0x02 SOURCE_DOT u16 RGB565`、`0x03 CHIP_STYLE bg+fg 4 B RGB565`、`0x04 STATUS_BAR bar:u16+effect:u8(0)+param:u8(0)`、`0x05 STATUS_TEXT top+bottom 4 B RGB565`、预留 `0x06`、`0x80..0xFF` 可选跳过）、`0x61 STATUS_CLEAR`
+  - `0x60 STATUS_SET`（v2，直通 260 B 路径：`22 B` 核心头 + `4*count B` `u32` 动作 ID + TLV 扩展区：`0x01 SOURCE_LABEL 1..16 B UTF-8` 缺省兜底 `SRC UNKNOWN`、`0x02 SOURCE_DOT u16 RGB565`、`0x03 CHIP_STYLE bg+fg 4 B RGB565`、`0x04 STATUS_BAR bar:u16+effect:u8(0)+param:u8(0)`、`0x05 STATUS_TEXT top+bottom 4 B RGB565`、预留 `0x06`、`0x07 STATUS_TITLE 1..24 B UTF-8` 自定义主状态标题、`0x08 STATUS_CHIPS` `count:u8(1..3) + count × (icon_kind:u8(0无/1圆点/2时钟), bg:u16, fg:u16, accent:u16, text_len:u8(1..28), text_utf8[])`、`0x80..0xFF` 可选跳过；未传 `0x07/0x08` 时兼容回退既有默认文案与本地计时）、`0x61 STATUS_CLEAR`
 - **资源包读写（`0x70–0x77`，`kind=1` SGPK v3 / `kind=2` SFNT v2，分块上限 `248 B`）**：
   - `0x70 RESOURCE_INFO`、`0x71 RESOURCE_BEGIN`、`0x72 RESOURCE_WRITE`、`0x73 RESOURCE_COMMIT`、`0x74 RESOURCE_ABORT`、`0x75 RESOURCE_READ`、`0x76 RESOURCE_CLEAR`、`0x77 RESOURCE_PENDING`
 
