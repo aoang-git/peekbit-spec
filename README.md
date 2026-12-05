@@ -8,7 +8,7 @@ PeekBit 跨仓库契约的唯一真源，集中维护硬件板卡清单、二进
 - `contracts/` — 硬件板卡、UFW1/UFS2 协议、资源格式、本地桥接与外部数据源接入规范
 - `schemas/` — 供运行时与 CI 自动校验的 JSON Schema（Draft 2020-12）
 - `vectors/` — 跨语言黄金测试向量（`PROTOCOL_VECTORS.json`）
-- `docs/` — 架构决策记录（`DECISIONS.md`）、跨仓开发规范（`DEV_STANDARDS.md`）与历史归档（`archive/`）
+- `docs/` — 架构决策记录（`DECISIONS.md`）、发布与更新分发手册（`RELEASE_AND_UPDATE.md`）、跨仓开发规范（`DEV_STANDARDS.md`）与历史归档（`archive/`）
 
 ## 跨仓引用方式
 

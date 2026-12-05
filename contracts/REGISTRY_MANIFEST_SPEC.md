@@ -2,7 +2,7 @@
 status: active
 spec_version: 1.0
 applies_to: [peekbit-spec, peekbit-daemon, peekbit-cloud]
-last_verified: 2026-12-04
+last_verified: 2026-12-06
 ---
 
 # 云端规则仓库与在线脚本清单规范（`registry/v1`）
@@ -22,7 +22,7 @@ last_verified: 2026-12-04
 │       └── manifest.json       # Cache-Control: public, max-age=60（支持 ETag / 304）
 └── updates/
     ├── daemon/
-    │   ├── latest.json         # Tauri Updater 标准清单
+    │   ├── latest.json         # 由 daemon release workflow 生成；Tauri Updater 清单
     │   └── releases/           # Cache-Control: public, max-age=31536000, immutable
     ├── runtime/
     │   └── latest.json
@@ -30,7 +30,11 @@ last_verified: 2026-12-04
         └── latest.json
 ```
 
-对应源码真源位于仓库 `peekbit-cloud/public-dist/`，宿主机 Caddy 站点配置归档于 `peekbit-cloud/deploy/peekbit.caddy`。
+对应源码与责任归属：
+
+- **`registry/` 与 `updates/runtime/`**：真源位于仓库 `peekbit-cloud/public-dist/`，通过手动 `scp` 同步到服务器。
+- **`updates/daemon/`**：由 `peekbit-daemon` 的 tag 发布 workflow 直接写入服务器；仓库 `public-dist/updates/daemon/` 只是历史镜像，可能滞后，**禁止整目录同步**。
+- 宿主机 Caddy 站点配置归档于 `peekbit-cloud/deploy/peekbit.caddy`。
 
 ---
 
@@ -48,14 +52,20 @@ last_verified: 2026-12-04
    - 编辑 `peekbit-cloud/public-dist/registry/v1/manifest.json`，递增 `version`（建议日期+序号，如 `2026.12.04.2`）与 `updatedAt`。
    - 提交到 Git 保留历史与回滚能力。
 2. **同步到主服务器（`peekbit-server`，无需 `sudo` 与重启 Caddy）**：
+
+   > ⚠️ 只同步 `registry/` 子树。`updates/daemon/` 由 daemon release workflow 独占，仓库副本可能滞后；整目录同步 `public-dist/*` 会用旧 `latest.json` 覆盖线上清单，导致客户端收不到新版本。
+
    ```powershell
-   scp -r d:\Github\PeekBit\peekbit-cloud\public-dist\* peekbit-server:/srv/peekbit/dist/
+   scp -r d:\Github\PeekBit\peekbit-cloud\public-dist\registry\* peekbit-server:/srv/peekbit/dist/registry/
    ```
+
+   如需发布 runtime 更新，单独同步 `public-dist\updates\runtime\`，不要动 `updates\daemon\`。
 3. **验证生效**：
    ```bash
    curl -fsSI https://peekbit.aoangen.top/registry/v1/manifest.json
+   curl -fsS https://peekbit.aoangen.top/updates/daemon/latest.json
    ```
-   确认返回 `HTTP/2 200` 且包含 `etag` 响应头；在 `peekbit-daemon` 点击「同步云端清单」或「同步云端脚本」即可热更新生效。
+   确认 registry 返回 `HTTP/2 200` 且包含 `etag` 响应头；daemon 清单的 `version` 应与线上最新发布一致。在 `peekbit-daemon` 点击「同步云端清单」或「同步云端脚本」即可热更新生效。
 4. **若修改 Caddy 站点配置**：
    - 服务器 Caddy 关闭了本地管理端口 `2019`，变更 `/etc/caddy/acli.d/sites/peekbit.caddy` 后请使用 `sudo caddy validate --config /etc/caddy/Caddyfile && sudo systemctl restart caddy`（不要用 `reload`）。
 5. **对象存储备用源（可选）**：
@@ -167,7 +177,7 @@ last_verified: 2026-12-04
     }
   ],
   "updates": {
-    "daemonVersion": "0.1.0",
+    "daemonVersion": "0.1.4",
     "daemonUrl": "https://peekbit.aoangen.top/updates/daemon/latest.json",
     "runtimeVersion": "0.3.0",
     "runtimeUrl": "https://peekbit.aoangen.top/updates/runtime/latest.json",

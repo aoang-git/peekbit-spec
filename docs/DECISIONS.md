@@ -64,7 +64,7 @@
 - **影响**：服务端资源占用极低（预计 `< 250 MB`），协议校验与前端零漂移，硬件×固件×面板关系清晰且安全治理边界简单可控。
 
 ## ADR-012：复用宿主机 ACLI Caddy 与 GitHub Actions 推产物自动部署（2026-11-29）
-- **状态**：已定案。
+- **状态**：已定案。注：其中的 `peekbit-daemon` 技术栈（.NET 10）已被 ADR-013 取代；daemon 发布链路见 ADR-014。
 - **背景**：实机巡检确认目标服务器为 Ubuntu Server 24.04 LTS（2C4G / 60G），宿主机已运行由腾讯云 `acli` 托管的 `caddy.service` 并占用 `80/443` 端口（同时提供 Hermes Agent Web Dashboard 服务）。
 - **决策**：
   1. **入口与容器边界**：Docker Compose（插件 `v5.8.1`，统一使用 `docker compose` 命令）仅运行 `peekbit-api` 单容器并绑定回环 `127.0.0.1:3000:3000`；不在 Docker 内另起绑定 `80/443` 的 Caddy，公网入口复用宿主机现有 `caddy.service`，避免端口冲突并保留 `acli` 既有托管能力。
@@ -79,3 +79,12 @@
   1. **后台核心（纯 Rust）**：采用 Rust + Tokio 实现串口守护、UFW1/UFS2 协议与烧录、Agent SSE 消费与多会话仲裁、外部指标采集、蜂鸣器联动与 `127.0.0.1:17307` Local Bridge，并驻留系统托盘。
   2. **按需销毁式 Tauri v2 设置窗**：使用 Tauri v2 + `window-vibrancy`（Windows 11 Mica/Acrylic）+ React/Tailwind 精准还原 Win11 云母浅色极简控制面板；窗口仅在用户打开设置时创建，关闭窗口时**销毁 WebView2 实例**（而非隐藏常驻），确保后台纯 Rust 常驻内存控制在 `15–20 MB` 以内、安装包体积 `5–10 MB` 级，并保留未来跨平台能力。
 - **影响**：安装包体积、长期常驻资源占用与现代毛玻璃 UI 视觉还原度全面提升；保持所有外部协议契约（`UFW1`、`LOCAL_BRIDGE_API`、`AGENT_INGRESS_SPEC`、`daemon-config.schema.json`）不变。
+
+## ADR-014：`peekbit-daemon` 标签驱动的签名发布与静态更新分发（2026-12-06）
+- **状态**：已定案并落地（v0.1.4 全链路验证通过）。
+- **背景**：daemon 已切换 `Rust + Tauri v2`（ADR-013），需要一条与 Studio/Cloud 的 `push main` 不同的、可审计的桌面安装包发布链路，并保证老客户端能通过内置公钥验证新包。
+- **决策**：
+  1. **tag 触发**：推送 `vMAJOR.MINOR.PATCH` tag 触发 `.github/workflows/release.yml`；`windows-latest` 执行 Rust 测试、`npm run tauri build` 生成 NSIS 安装包与 minisign `.sig`，随后创建 GitHub Release。
+  2. **静态更新分发**：workflow 将 exe、`.sig` 与 `latest.json` 用 `scp` 上传到 `/srv/peekbit/dist/updates/daemon/`；客户端通过 `https://peekbit.aoangen.top/updates/daemon/latest.json` 检查更新。`/updates/daemon/` 由 daemon CI 独占，禁止手动或整目录 `public-dist/*` 覆盖。
+  3. **密钥与重试**：`TAURI_SIGNING_PRIVATE_KEY` 仅存于 GitHub Secrets 与离线备份（空口令）；`tauri.conf.json` 公钥固化在客户端，永不轮换。Windows Runner 的 `ssh-keyscan` KEX bug 改用 `ssh -o StrictHostKeyChecking=accept-new`；Secret 首尾空白在 workflow 内 `.Trim()`；已存在的 Release 用 `gh release upload --clobber` 支持重跑。
+- **影响**：daemon 发版只需“改版本 + push main + push tag”；构建、签名、GitHub Release、服务器分发与客户端验签安装全自动。代价是版本目录不可覆盖（`releases/*` 1 年 immutable 缓存），必须递增版本号。
